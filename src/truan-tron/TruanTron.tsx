@@ -39,6 +39,7 @@ export default function TruanTron() {
     const [attempt, setAttempt] = useState(0);
     const [phase, setPhase] = useState<Phase>('preparing');
     const [cursor, setCursor] = useState(startCursor);
+    const [promptDeparting, setPromptDeparting] = useState(false);
 
     useEffect(() => {
         const worker = new Worker(new URL('./speech.worker.ts', import.meta.url), { type: 'module' });
@@ -138,6 +139,10 @@ export default function TruanTron() {
             }
         }
 
+        if (phase === 'idle') {
+            setPromptDeparting(true);
+        }
+
         setPhase('loading');
 
         try {
@@ -161,10 +166,22 @@ export default function TruanTron() {
                 aria-disabled={busy}
                 data-playing={phase === 'playing'}
             >
-                <img className='tron-still' src={`${assetPath}/portrait.png`} width='659' height='806' alt='' draggable={false} />
-                <span className='tron-mouth' aria-hidden='true' />
-                <img className='tron-jaw' src={`${assetPath}/jaw.png`} width='659' height='806' alt='' draggable={false} />
-                <img className='tron-head' src={`${assetPath}/head.png`} width='659' height='806' alt='' draggable={false} />
+                <span className='tron-portrait-layers'>
+                    <img className='tron-still' src={`${assetPath}/portrait.png`} width='659' height='806' alt='' draggable={false} />
+                    <span className='tron-mouth' aria-hidden='true' />
+                    <img className='tron-jaw' src={`${assetPath}/jaw.png`} width='659' height='806' alt='' draggable={false} />
+                    <img className='tron-head' src={`${assetPath}/head.png`} width='659' height='806' alt='' draggable={false} />
+                </span>
+                {(phase === 'idle' || promptDeparting) && (
+                    <span
+                        className={promptDeparting ? 'tron-caption tron-prompt tron-caption--departing' : 'tron-caption tron-prompt'}
+                        aria-hidden='true'
+                        onAnimationEnd={() => setPromptDeparting(false)}
+                    >
+                        <span className='tron-prompt-click'>Click me</span>
+                        <span className='tron-prompt-tap'>Tap me</span>
+                    </span>
+                )}
             </button>
 
             <div className='tron-captions' data-paused={phase === 'paused' || phase === 'loading'}>
