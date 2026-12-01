@@ -1,6 +1,8 @@
-export const MONOLOGUE = `I’m Gustavo Truan, a full-stack software engineer.
+export const MONOLOGUE = `I’m Gustavo Truan, a full-stack software engineer with 2 years of experience.
 
-At Ruuf, I owned the home solar financing integration with a third-party credit company.
+I worked in product at RUUF, a YC-backed startup that focuses on residential solar panel installations.
+
+At RUUF, I owned the home solar financing integration with a third-party credit company.
 
 I kept it running in production.
 
