@@ -1,6 +1,6 @@
 export const MONOLOGUE = `I’m Gustavo Truan, a full-stack software engineer.
 
-At Ruuf, I owned the home solar financing integration with a third-party lender.
+At Ruuf, I owned the home solar financing integration with a third-party credit company.
 
 I kept it running in production.
 
@@ -10,9 +10,9 @@ I led the rollout of the installation workflow for EV chargers.
 
 I built tools to cut manual work.
 
-I integrated AI agents into day-to-day operations and worked on the infrastructure behind them.
+I integrated AI agents in daily operations and worked on the infrastructure behind them.
 
-I studied software engineering at Pontificia Universidad Católica de Chile.
+I studied software engineering at PUC Chile.
 
 I minored in data science and analytics.
 
@@ -20,11 +20,11 @@ As a teaching assistant, I coordinated assessments for an introductory programmi
 
 I was the product owner for five student software teams.
 
-I also helped teach Calculus Three, a vector calculus course for engineering students.
+I also helped teach Calculus three, a vector calculus course for engineering students.
 
-As an undergraduate researcher, I explored hands-on ways to teach programming.
+As an undergraduate researcher, I explored tangible ways to teach programming.
 
-I also worked on automating tasks on a computing cluster.
+I also worked on automating tasks on an artificial intelligence lab's computing cluster.
 
 I led the technical development of Capacitur, a virtual reality training project.
 
