@@ -75,7 +75,8 @@ export async function loadDECtalk() {
     const encoder = new TextEncoder();
 
     return (text: string) => {
-        const input = encoder.encode(`[:np :rate 155] ${text.replace(/[‘’]/g, '\'')}\0`);
+        const spokenText = text.normalize('NFD').replace(/\p{M}/gu, '').replace(/[‘’]/g, '\'');
+        const input = encoder.encode(`[:np :rate 155] ${spokenText}\0`);
         const pointer = engine.malloc(input.length);
 
         if (!pointer) {

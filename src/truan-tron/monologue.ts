@@ -1,20 +1,38 @@
-export const MONOLOGUE = `Pale thin lady of cold embrace
+export const MONOLOGUE = `I’m Gustavo Truan, a full-stack software engineer.
 
-Hold me under your veil of confusion and alienation
+At Ruuf, I owned the home solar financing integration with a third-party lender.
 
-Caress my hair, bend my body to your will
+I kept it running in production.
 
-Show me my own mindscape, pushing aside every finite distraction there is to have
+I improved eligibility checks, payment calculations, and contract generation.
 
-I no longer care for the warm life I once knew
+I led the rollout of the installation workflow for EV chargers.
 
-I am left like a frigid empty shell;
+I built tools to cut manual work.
 
-Mind drained of substance
+I integrated AI agents into day-to-day operations and worked on the infrastructure behind them.
 
-I’m fascinated by that
+I studied software engineering at Pontificia Universidad Católica de Chile.
 
-I am all yours`;
+I minored in data science and analytics.
+
+As a teaching assistant, I coordinated assessments for an introductory programming course with more than twelve hundred students.
+
+I was the product owner for five student software teams.
+
+I also helped teach Calculus Three, a vector calculus course for engineering students.
+
+As an undergraduate researcher, I explored hands-on ways to teach programming.
+
+I also worked on automating tasks on a computing cluster.
+
+I led the technical development of Capacitur, a virtual reality training project.
+
+We reached the finals of an engineering innovation contest in 2023.
+
+I represented more than six hundred software engineering students on the Engineering Academic Council.
+
+I like owning projects from the first conversation onwards.`;
 
 export const SENTENCES = MONOLOGUE.split(/\n+|(?<=[.!?])\s+/)
     .map((sentence) => sentence.trim())
