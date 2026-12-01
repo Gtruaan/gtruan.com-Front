@@ -1,0 +1,129 @@
+.tron {
+    --caption-space: clamp(4rem, 16svh, 6.5rem);
+
+    display: grid;
+    grid-template-rows: minmax(var(--caption-space), 1fr) auto minmax(var(--caption-space), 1fr);
+    justify-items: center;
+    min-block-size: 100vh;
+    min-block-size: 100svh;
+    padding-inline: 1rem;
+    overflow: clip;
+    text-align: center;
+}
+
+.tron-portrait {
+    grid-row: 2;
+    display: grid;
+    inline-size: clamp(7rem, min(60vw, 41svh), 21rem);
+    max-inline-size: 100%;
+    aspect-ratio: 659 / 806;
+    appearance: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    filter: drop-shadow(0 0 0.65rem #f172765e) drop-shadow(0 0.5rem 1.1rem #090710);
+    animation: tron-hover 5s ease-in-out infinite;
+}
+
+.tron-portrait[aria-disabled='true'] {
+    cursor: wait;
+}
+
+.tron-portrait > * {
+    grid-area: 1 / 1;
+}
+
+.tron-portrait img {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    user-select: none;
+}
+
+.tron-mouth,
+.tron-jaw,
+.tron-head {
+    opacity: 0;
+}
+
+.tron-portrait[data-playing='true'] .tron-still {
+    opacity: 0;
+}
+
+.tron-portrait[data-playing='true'] :is(.tron-mouth, .tron-jaw, .tron-head) {
+    opacity: 1;
+}
+
+.tron-mouth {
+    background: linear-gradient(#16090d, #390e16);
+    clip-path: polygon(37.75% 79.1%, 62% 77.9%, 66.15% 79.2%, 66.15% 93.5%, 37.75% 93.5%);
+}
+
+.tron-jaw {
+    transform: translateY(var(--jaw-drop, 0%));
+}
+
+.tron-captions {
+    grid-row: 3;
+    display: grid;
+    inline-size: min(100%, 36rem);
+    padding-block-start: clamp(0.9rem, 2.25svh, 1.35rem);
+    isolation: isolate;
+    pointer-events: none;
+}
+
+.tron-caption {
+    grid-area: 1 / 1;
+    align-self: start;
+    color: #ffe2e0;
+    font-size: clamp(1.45rem, 4.7vw, 2.1rem);
+    line-height: 1;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+    text-shadow: 0 2px 4px #100811, 0 0 0.75rem #ec82928c;
+}
+
+.tron-caption span[data-visible='false'] {
+    visibility: hidden;
+}
+
+.tron-caption span[data-current='true'] {
+    color: #fff;
+}
+
+.tron-caption--departing {
+    z-index: -1;
+    animation: tron-drift 950ms ease-in both;
+}
+
+.tron-captions[data-paused='true'] .tron-caption--departing {
+    animation-play-state: paused;
+}
+
+@keyframes tron-hover {
+    50% { transform: translateY(-0.55rem); }
+}
+
+@keyframes tron-drift {
+    from {
+        opacity: 0.8;
+        transform: translateY(0) rotate(0);
+    }
+    to {
+        opacity: 0;
+        transform: translateY(3.25rem) rotate(-6deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tron-portrait,
+    .tron-caption--departing {
+        animation: none;
+    }
+
+    .tron-caption--departing {
+        visibility: hidden;
+    }
+}
