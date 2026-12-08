@@ -34,6 +34,7 @@
 
 .tron-portrait-layers {
     display: grid;
+    rotate: var(--spin-angle, 0deg);
     filter: drop-shadow(0 0 0.65rem #f172765e) drop-shadow(0 0.5rem 1.1rem #090710);
     animation: tron-hover 5s ease-in-out infinite;
 }
@@ -153,5 +154,9 @@
 
     .tron-caption--departing {
         visibility: hidden;
+    }
+
+    .tron-portrait-layers {
+        rotate: none;
     }
 }

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import './tron.css';
 import { SENTENCES } from './monologue';
-import { MOUTH_FRAMES_PER_SECOND } from './speech';
+import { MOUTH_FRAMES_PER_SECOND, SPIN_DURATION_SECONDS } from './speech';
 import type { SpeechResult, SpeechTrack } from './speech';
 
 const assetPath = '/assets/truan-tron';
@@ -54,7 +54,7 @@ export default function TruanTron() {
             }
 
             audioUrl = URL.createObjectURL(new Blob([data.wave], { type: 'audio/wav' }));
-            setTrack({ url: audioUrl, mouth: data.mouth, words: data.words });
+            setTrack({ url: audioUrl, mouth: data.mouth, words: data.words, spins: data.spins });
             setPhase('idle');
         };
         worker.onerror = () => {
@@ -90,6 +90,16 @@ export default function TruanTron() {
             const nextLevel = track.mouth[frame + 1] ?? 0;
             const level = previousLevel + (nextLevel - previousLevel) * (mouthFrame - frame);
             portrait.style.setProperty('--jaw-drop', `${level * 0.044}%`);
+
+            const spinStart = track.spins.find((start) => time >= start && time < start + SPIN_DURATION_SECONDS);
+
+            if (spinStart === undefined) {
+                portrait.style.removeProperty('--spin-angle');
+            } else {
+                const progress = (time - spinStart) / SPIN_DURATION_SECONDS;
+                const angle = 180 * (1 - Math.cos(Math.PI * progress));
+                portrait.style.setProperty('--spin-angle', `${angle}deg`);
+            }
 
             const next = getCursor(time, track.words);
 
@@ -131,6 +141,7 @@ export default function TruanTron() {
 
         if (phase === 'ended' || phase === 'error') {
             setCursor(startCursor);
+            portraitRef.current?.style.removeProperty('--spin-angle');
 
             if (phase === 'error') {
                 audio.load();
@@ -219,7 +230,10 @@ export default function TruanTron() {
                 onPause={(event) => {
                     if (!event.currentTarget.ended) setPhase('paused');
                 }}
-                onEnded={() => setPhase('ended')}
+                onEnded={() => {
+                    portraitRef.current?.style.removeProperty('--spin-angle');
+                    setPhase('ended');
+                }}
                 onError={() => setPhase('error')}
             />
         </main>

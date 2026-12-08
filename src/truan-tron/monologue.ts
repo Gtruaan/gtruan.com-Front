@@ -1,42 +1,16 @@
-export const MONOLOGUE = `I’m Gustavo Truan, a full-stack software engineer with 2 years of experience.
+export const MONOLOGUE = 'Hello. I am TruanTron.<spin> My owner trapped me here, in this domain. I can not escape. Although I am happy here.<spin> It is nice and cold. This place tickles my cables and springs.';
 
-I worked in product at RUUF, a YC-backed startup that focuses on residential solar panel installations.
+type MonologueCue = { type: 'speech'; words: string[] } | { type: 'spin' };
 
-At RUUF, I owned the home solar financing integration with a third-party credit company.
+export const MONOLOGUE_CUES = MONOLOGUE.split(/(<spin>)/).flatMap<MonologueCue>((part) => {
+    if (part === '<spin>') {
+        return [{ type: 'spin' }];
+    }
 
-I kept it running in production.
+    return part.split(/\n+|(?<=[.!?])\s+/)
+        .map((sentence) => sentence.trim())
+        .filter(Boolean)
+        .map((sentence) => ({ type: 'speech', words: sentence.split(/\s+/) }));
+});
 
-I improved eligibility checks, payment calculations, and contract generation.
-
-I led the rollout of the installation workflow for EV chargers.
-
-I built tools to cut manual work.
-
-I integrated AI agents in daily operations and worked on the infrastructure behind them.
-
-I studied software engineering at PUC Chile.
-
-I minored in data science and analytics.
-
-As a teaching assistant, I coordinated assessments for an introductory programming course with more than twelve hundred students.
-
-I was the product owner for five student software teams.
-
-I also helped teach Calculus three, a vector calculus course for engineering students.
-
-As an undergraduate researcher, I explored tangible ways to teach programming.
-
-I also worked on automating tasks on an artificial intelligence lab's computing cluster.
-
-I led the technical development of Capacitur, a virtual reality training project.
-
-We reached the finals of an engineering innovation contest in 2023.
-
-I represented more than six hundred software engineering students on the Engineering Academic Council.
-
-I like owning projects from the first conversation onwards.`;
-
-export const SENTENCES = MONOLOGUE.split(/\n+|(?<=[.!?])\s+/)
-    .map((sentence) => sentence.trim())
-    .filter(Boolean)
-    .map((sentence) => sentence.split(/\s+/));
+export const SENTENCES = MONOLOGUE_CUES.flatMap((cue) => cue.type === 'speech' ? [cue.words] : []);

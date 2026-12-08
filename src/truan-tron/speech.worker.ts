@@ -1,6 +1,6 @@
 import { loadDECtalk } from './dectalk';
-import { SENTENCES } from './monologue';
-import { MOUTH_FRAMES_PER_SECOND } from './speech';
+import { MONOLOGUE_CUES } from './monologue';
+import { MOUTH_FRAMES_PER_SECOND, SPIN_DURATION_SECONDS } from './speech';
 import type { SpeechResult } from './speech';
 
 const sampleRate = 11025;
@@ -84,24 +84,42 @@ function getMouthLevels(samples: Int16Array) {
 
 async function synthesize() {
     const speak = await loadDECtalk();
-    const clips = SENTENCES.map((words) => speak(words.join(' ').replace(/\[|\]/g, '')));
-    const samples = new Int16Array(clips.reduce((length, clip) => length + clip.length, 0));
+    const clips: Int16Array[] = [];
+    const words: number[][] = [];
+    const spins: number[] = [];
+    const spinPause = new Int16Array(Math.round(SPIN_DURATION_SECONDS * sampleRate));
+    let sampleCount = 0;
 
-    if (samples.length === 0) {
+    for (const cue of MONOLOGUE_CUES) {
+        let clip: Int16Array;
+
+        if (cue.type === 'spin') {
+            spins.push(sampleCount / sampleRate);
+            clip = spinPause;
+        } else {
+            clip = speak(cue.words.join(' ').replace(/\[|\]/g, ''));
+            words.push(createTimings(cue.words, clip, sampleCount));
+        }
+
+        clips.push(clip);
+        sampleCount += clip.length;
+    }
+
+    if (sampleCount === 0) {
         throw new Error('DECtalk returned no audio');
     }
 
+    const samples = new Int16Array(sampleCount);
     let offset = 0;
-    const words = clips.map((clip, index) => {
+
+    for (const clip of clips) {
         samples.set(clip, offset);
-        const timings = createTimings(SENTENCES[index], clip, offset);
         offset += clip.length;
-        return timings;
-    });
+    }
 
     const wave = encodeWave(samples);
     const mouth = getMouthLevels(samples);
-    const result: SpeechResult = { wave, mouth, words };
+    const result: SpeechResult = { wave, mouth, words, spins };
     self.postMessage(result, { transfer: [wave, mouth.buffer] });
 }
 
