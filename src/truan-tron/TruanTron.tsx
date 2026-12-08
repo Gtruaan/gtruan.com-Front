@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import './tron.css';
-import { SENTENCES } from './monologue';
-import { MOUTH_FRAMES_PER_SECOND, SPIN_DURATION_SECONDS } from './speech';
+import { DIALOGUES } from './monologue';
+import { MOUTH_FRAMES_PER_SECOND, MOTION_DURATION_SECONDS } from './speech';
 import type { SpeechResult, SpeechTrack } from './speech';
 
 const assetPath = '/assets/truan-tron';
@@ -15,7 +15,7 @@ const playLabel: Record<Phase, string> = {
     loading: 'Loading Truan Tron’s audio',
     playing: 'Pause Truan Tron',
     paused: 'Resume Truan Tron',
-    ended: 'Replay Truan Tron',
+    ended: 'Play next Truan Tron dialogue',
     error: 'Retry Truan Tron’s voice',
 };
 
@@ -35,15 +35,18 @@ function getCursor(seconds: number, words: number[][]) {
 export default function TruanTron() {
     const audioRef = useRef<HTMLAudioElement>(null);
     const portraitRef = useRef<HTMLButtonElement>(null);
-    const [track, setTrack] = useState<SpeechTrack | null>(null);
+    const [tracks, setTracks] = useState<SpeechTrack[]>([]);
+    const [dialogue, setDialogue] = useState(0);
     const [attempt, setAttempt] = useState(0);
     const [phase, setPhase] = useState<Phase>('preparing');
     const [cursor, setCursor] = useState(startCursor);
     const [promptDeparting, setPromptDeparting] = useState(false);
+    const track = tracks[dialogue];
+    const { sentences } = DIALOGUES[dialogue];
 
     useEffect(() => {
         const worker = new Worker(new URL('./speech.worker.ts', import.meta.url), { type: 'module' });
-        let audioUrl: string | undefined;
+        const audioUrls: string[] = [];
 
         worker.onmessage = ({ data }: MessageEvent<SpeechResult>) => {
             worker.terminate();
@@ -53,8 +56,11 @@ export default function TruanTron() {
                 return;
             }
 
-            audioUrl = URL.createObjectURL(new Blob([data.wave], { type: 'audio/wav' }));
-            setTrack({ url: audioUrl, mouth: data.mouth, words: data.words, spins: data.spins });
+            setTracks(data.tracks.map(({ wave, ...timing }) => {
+                const url = URL.createObjectURL(new Blob([wave], { type: 'audio/wav' }));
+                audioUrls.push(url);
+                return { url, ...timing };
+            }));
             setPhase('idle');
         };
         worker.onerror = () => {
@@ -65,9 +71,7 @@ export default function TruanTron() {
         return () => {
             worker.terminate();
 
-            if (audioUrl) {
-                URL.revokeObjectURL(audioUrl);
-            }
+            audioUrls.forEach((url) => URL.revokeObjectURL(url));
         };
     }, [attempt]);
 
@@ -91,15 +95,12 @@ export default function TruanTron() {
             const level = previousLevel + (nextLevel - previousLevel) * (mouthFrame - frame);
             portrait.style.setProperty('--jaw-drop', `${level * 0.044}%`);
 
-            const spinStart = track.spins.find((start) => time >= start && time < start + SPIN_DURATION_SECONDS);
-
-            if (spinStart === undefined) {
-                portrait.style.removeProperty('--spin-angle');
-            } else {
-                const progress = (time - spinStart) / SPIN_DURATION_SECONDS;
-                const angle = 180 * (1 - Math.cos(Math.PI * progress));
-                portrait.style.setProperty('--spin-angle', `${angle}deg`);
-            }
+            const motion = track.motions.find(({ type, start }) => time >= start && time < start + MOTION_DURATION_SECONDS[type]);
+            const progress = motion ? (time - motion.start) / MOTION_DURATION_SECONDS[motion.type] : 0;
+            const angle = motion?.type === 'spin' ? 180 * (1 - Math.cos(Math.PI * progress)) : 0;
+            const shake = motion?.type === 'shake' ? Math.sin(6 * Math.PI * progress) * (1 - progress) : 0;
+            portrait.style.setProperty('--spin-angle', `${angle}deg`);
+            portrait.style.setProperty('--shake-offset', `${shake}rem`);
 
             const next = getCursor(time, track.words);
 
@@ -120,6 +121,12 @@ export default function TruanTron() {
     }, [phase, track]);
 
     const busy = phase === 'preparing' || phase === 'loading';
+    const promptReady = phase === 'idle' || phase === 'ended';
+
+    function clearMotion() {
+        portraitRef.current?.style.removeProperty('--spin-angle');
+        portraitRef.current?.style.removeProperty('--shake-offset');
+    }
 
     async function togglePlayback() {
         const audio = audioRef.current;
@@ -139,21 +146,27 @@ export default function TruanTron() {
             return;
         }
 
+        const nextDialogue = phase === 'ended' ? Math.min(dialogue + 1, tracks.length - 1) : dialogue;
+        const { url } = tracks[nextDialogue];
+
         if (phase === 'ended' || phase === 'error') {
             setCursor(startCursor);
-            portraitRef.current?.style.removeProperty('--spin-angle');
-
-            if (phase === 'error') {
-                audio.load();
-            } else {
-                audio.currentTime = 0;
-            }
+            clearMotion();
         }
 
-        if (phase === 'idle') {
+        if (audio.src !== url) {
+            audio.src = url;
+        } else if (phase === 'error') {
+            audio.load();
+        } else if (phase === 'ended') {
+            audio.currentTime = 0;
+        }
+
+        if (promptReady) {
             setPromptDeparting(true);
         }
 
+        setDialogue(nextDialogue);
         setPhase('loading');
 
         try {
@@ -164,7 +177,7 @@ export default function TruanTron() {
     }
 
     const activeSentence = phase === 'ended' ? -1 : cursor.sentence;
-    const departingSentence = phase === 'ended' ? SENTENCES.length - 1 : activeSentence - 1;
+    const departingSentence = phase === 'ended' ? sentences.length - 1 : activeSentence - 1;
 
     return (
         <main className='tron'>
@@ -183,9 +196,10 @@ export default function TruanTron() {
                     <img className='tron-jaw' src={`${assetPath}/jaw.png`} width='659' height='806' alt='' draggable={false} />
                     <img className='tron-head' src={`${assetPath}/head.png`} width='659' height='806' alt='' draggable={false} />
                 </span>
-                {(phase === 'idle' || promptDeparting) && (
+                {(promptReady || promptDeparting) && (
                     <span
-                        className={promptDeparting ? 'tron-caption tron-prompt tron-caption--departing' : 'tron-caption tron-prompt'}
+                        className={`tron-caption tron-prompt${promptDeparting ? ' tron-caption--departing' : ''}`}
+                        data-returning={phase === 'ended' && !promptDeparting}
                         aria-hidden='true'
                         onAnimationEnd={() => setPromptDeparting(false)}
                     >
@@ -196,7 +210,7 @@ export default function TruanTron() {
             </button>
 
             <div className='tron-captions' data-paused={phase === 'paused' || phase === 'loading'}>
-                {SENTENCES.map((words, sentence) => {
+                {sentences.map((words, sentence) => {
                     const active = sentence === activeSentence;
                     const departing = sentence === departingSentence;
 
@@ -222,16 +236,16 @@ export default function TruanTron() {
 
             <audio
                 ref={audioRef}
-                src={track?.url}
                 preload='metadata'
                 hidden
                 onPlaying={() => setPhase('playing')}
                 onWaiting={() => setPhase('loading')}
                 onPause={(event) => {
-                    if (!event.currentTarget.ended) setPhase('paused');
+                    if (event.currentTarget.paused && !event.currentTarget.ended) setPhase('paused');
                 }}
                 onEnded={() => {
-                    portraitRef.current?.style.removeProperty('--spin-angle');
+                    clearMotion();
+                    setPromptDeparting(false);
                     setPhase('ended');
                 }}
                 onError={() => setPhase('error')}

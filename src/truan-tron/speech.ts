@@ -1,13 +1,15 @@
 export const MOUTH_FRAMES_PER_SECOND = 40;
-export const SPIN_DURATION_SECONDS = 0.48;
+export const MOTION_DURATION_SECONDS = { spin: 0.48, shake: 0.4 } as const;
+
+export type Motion = keyof typeof MOTION_DURATION_SECONDS;
+export type MotionCue = { type: Motion; start: number };
 
 export type SpeechTrack = {
     url: string;
     words: number[][];
     mouth: Uint8Array;
-    spins: number[];
+    motions: MotionCue[];
 };
 
-export type SpeechResult =
-    | (Omit<SpeechTrack, 'url'> & { wave: ArrayBuffer })
-    | { error: true };
+export type SynthesizedTrack = Omit<SpeechTrack, 'url'> & { wave: ArrayBuffer };
+export type SpeechResult = { tracks: SynthesizedTrack[] } | { error: true };

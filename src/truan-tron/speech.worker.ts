@@ -1,7 +1,8 @@
 import { loadDECtalk } from './dectalk';
-import { MONOLOGUE_CUES } from './monologue';
-import { MOUTH_FRAMES_PER_SECOND, SPIN_DURATION_SECONDS } from './speech';
-import type { SpeechResult } from './speech';
+import { DIALOGUES } from './monologue';
+import type { DialogueCue } from './monologue';
+import { MOUTH_FRAMES_PER_SECOND, MOTION_DURATION_SECONDS } from './speech';
+import type { MotionCue, SpeechResult, SynthesizedTrack } from './speech';
 
 const sampleRate = 11025;
 const silenceThreshold = 360;
@@ -82,23 +83,21 @@ function getMouthLevels(samples: Int16Array) {
     return mouth;
 }
 
-async function synthesize() {
-    const speak = await loadDECtalk();
+function synthesizeTrack(cues: DialogueCue[], speak: (text: string) => Int16Array): SynthesizedTrack {
     const clips: Int16Array[] = [];
     const words: number[][] = [];
-    const spins: number[] = [];
-    const spinPause = new Int16Array(Math.round(SPIN_DURATION_SECONDS * sampleRate));
+    const motions: MotionCue[] = [];
     let sampleCount = 0;
 
-    for (const cue of MONOLOGUE_CUES) {
+    for (const cue of cues) {
         let clip: Int16Array;
 
-        if (cue.type === 'spin') {
-            spins.push(sampleCount / sampleRate);
-            clip = spinPause;
-        } else {
+        if (cue.type === 'speech') {
             clip = speak(cue.words.join(' ').replace(/\[|\]/g, ''));
             words.push(createTimings(cue.words, clip, sampleCount));
+        } else {
+            motions.push({ type: cue.type, start: sampleCount / sampleRate });
+            clip = new Int16Array(Math.round(MOTION_DURATION_SECONDS[cue.type] * sampleRate));
         }
 
         clips.push(clip);
@@ -117,10 +116,14 @@ async function synthesize() {
         offset += clip.length;
     }
 
-    const wave = encodeWave(samples);
-    const mouth = getMouthLevels(samples);
-    const result: SpeechResult = { wave, mouth, words, spins };
-    self.postMessage(result, { transfer: [wave, mouth.buffer] });
+    return { wave: encodeWave(samples), mouth: getMouthLevels(samples), words, motions };
+}
+
+async function synthesize() {
+    const speak = await loadDECtalk();
+    const tracks = DIALOGUES.map(({ cues }) => synthesizeTrack(cues, speak));
+    const result: SpeechResult = { tracks };
+    self.postMessage(result, { transfer: tracks.flatMap(({ wave, mouth }) => [wave, mouth.buffer]) });
 }
 
 void synthesize().catch(() => {
